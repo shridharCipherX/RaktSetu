@@ -1,1 +1,2 @@
- This is my community project
+This is my community project
+new feature added
