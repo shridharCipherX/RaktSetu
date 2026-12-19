@@ -518,6 +518,7 @@ public class BloodBankServer {
 
     private static Map<String, Object> buildSafeDbView(Map<String, Object> fullStore, SessionUser user) {
         Map<String, Object> safe = new LinkedHashMap<>();
+        boolean privileged = isPrivileged(user);
         if (fullStore.containsKey("bloodGroups")) safe.put("bloodGroups", fullStore.get("bloodGroups"));
         if (fullStore.containsKey("components")) safe.put("components", fullStore.get("components"));
         if (fullStore.containsKey("compatibility")) safe.put("compatibility", fullStore.get("compatibility"));
