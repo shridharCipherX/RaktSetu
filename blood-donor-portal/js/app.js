@@ -108,6 +108,7 @@ const PortalApp = {
         else if (action === 'resolve-request') this.resolveRequest(recordId);
         else if (action === 'stock-adjust') this.adjustStock(actionTarget.dataset.hospitalId, actionTarget.dataset.bloodGroup, Number(actionTarget.dataset.delta));
         else if (action === 'review-donor') this.recordDonorMedicalReview(recordId, actionTarget.dataset.approved === 'true');
+        else if (action === 'resolve-donor-data-request') this.resolveDonorDataRequest(recordId, actionTarget.dataset.resolution);
         else if (action === 'show-donor') this.showDonorCard(recordId);
         else if (action === 'profile-donor-card') {
           this.closeModal('profileModal');
@@ -1299,6 +1300,7 @@ const PortalApp = {
     }
 
     this.renderAdminDonorReviews();
+    this.renderAdminDonorDataRequests();
   },
 
   renderAdminDonorReviews() {
@@ -1310,6 +1312,33 @@ const PortalApp = {
       return;
     }
     container.innerHTML = `<table class="w-full text-xs text-left text-slate-600"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-2">Donor</th><th class="p-2">Group</th><th class="p-2">City</th><th class="p-2">Review action</th></tr></thead><tbody>${pending.map(d => `<tr class="border-b"><td class="p-2">${this.escapeHtml(d.fullName)}<br><span class="text-[10px] text-slate-400">${this.escapeHtml(d.id)}</span></td><td class="p-2">${this.escapeHtml(d.bloodGroup)}</td><td class="p-2">${this.escapeHtml(d.city)}</td><td class="p-2 space-x-1"><button data-portal-action="review-donor" data-record-id="${this.escapeHtml(d.id)}" data-approved="true" class="bg-emerald-600 text-white rounded px-2 py-1">Approve</button><button data-portal-action="review-donor" data-record-id="${this.escapeHtml(d.id)}" data-approved="false" class="bg-rose-600 text-white rounded px-2 py-1">Decline</button></td></tr>`).join('')}</tbody></table>`;
+  },
+
+  renderAdminDonorDataRequests() {
+    const section = document.getElementById('adminDonorDataRequestsSection');
+    const container = document.getElementById('adminDonorDataRequestsTable');
+    if (!section || !container) return;
+    const isAdmin = this.db.currentUser?.role === 'admin';
+    section.classList.toggle('hidden', !isAdmin);
+    if (!isAdmin) return;
+
+    const pending = this.db.getDonorDataRequests().filter(request => /^(pending review|pending)$/i.test(String(request.status || '')));
+    if (!pending.length) {
+      container.innerHTML = '<p class="text-xs text-slate-400 py-2">No donor correction or removal requests are waiting.</p>';
+      return;
+    }
+    container.innerHTML = `<table class="w-full text-xs text-left text-slate-600"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-2">Type</th><th class="p-2">Donor ID</th><th class="p-2">Details</th><th class="p-2">Submitted</th><th class="p-2">Decision</th></tr></thead><tbody>${pending.map(request => `<tr class="border-b"><td class="p-2">${this.escapeHtml(request.requestType)}</td><td class="p-2 font-mono">${this.escapeHtml(request.donorId)}</td><td class="p-2 break-words">${this.escapeHtml(request.details || 'No details provided')}</td><td class="p-2">${this.escapeHtml(request.submittedAt || '')}</td><td class="p-2 whitespace-nowrap"><button data-portal-action="resolve-donor-data-request" data-record-id="${this.escapeHtml(request.id)}" data-resolution="Completed" class="bg-emerald-600 text-white rounded px-2 py-1 mr-1">Completed</button><button data-portal-action="resolve-donor-data-request" data-record-id="${this.escapeHtml(request.id)}" data-resolution="Rejected" class="bg-slate-600 text-white rounded px-2 py-1">Reject</button></td></tr>`).join('')}</tbody></table>`;
+  },
+
+  async resolveDonorDataRequest(requestId, resolution) {
+    if (!this.requireRole(['admin'], 'Only an administrator can resolve donor correction or removal requests.')) return;
+    if (!confirm(`Mark this donor request as ${String(resolution).toLowerCase()}?`)) return;
+    try {
+      await this.db.resolveDonorDataRequest(requestId, resolution);
+      this.renderAdminDonorDataRequests();
+    } catch (err) {
+      alert(`Could not resolve donor request: ${err.message}`);
+    }
   },
 
   async recordDonorMedicalReview(donorId, approved) {

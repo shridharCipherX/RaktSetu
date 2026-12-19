@@ -2,8 +2,7 @@
 
 Base URL: `http://localhost:8080/api`
 
-All requests and responses use `Content-Type: application/json`.
-Standard CORS headers are provided on all endpoints.
+JSON endpoints use `Content-Type: application/json`. CORS is limited to the local portal origins; the server listens on `127.0.0.1` only.
 
 ---
 
@@ -32,7 +31,7 @@ Returns the relational SQL DDL schema (`schema.sql`).
 ## 2. Authentication & Session Endpoints
 
 ### `POST /api/auth/register`
-Creates a new user account (donor or hospital staff).
+Creates a public donor account. Administrator and hospital staff accounts are assigned separately.
 - **Request Body**:
 ```json
 {
@@ -95,11 +94,11 @@ Invalidates active session token.
 ## 3. Database Core Endpoints
 
 ### `GET /api/db`
-Fetches full database snapshot for initial portal hydration.
-- **Response `200 OK`**: Full database JSON object (`hospitals`, `donors`, `emergencyRequests`, `camps`, `bloodGroups`, etc.).
+Fetches a privacy-filtered snapshot for portal hydration. Public users see only consented donor listings; private user credentials are never returned. Donor correction/removal requests are returned only to administrators.
+- **Response `200 OK`**: Safe database view containing portal data such as hospitals, consent-eligible donors, emergency requests, camps, and blood groups.
 
 ### `POST /api/db`
-Atomically overwrites the full database store (Admin/Synchronized operation).
+Overwrites the full database store (administrator-only operation).
 - **Headers**: `Content-Type: application/json`
 - **Body**: Complete valid database JSON object.
 
@@ -139,6 +138,17 @@ Registers a new voluntary donor into the database.
   }
 }
 ```
+
+### `POST /api/donors/manage/resolve`
+Administrator-only endpoint for marking a donor correction or removal request as completed or rejected. Send a bearer token in the `Authorization` header.
+- **Request Body**:
+```json
+{
+  "requestId": "DRQ-example",
+  "resolution": "Completed"
+}
+```
+- `resolution` must be `Completed` or `Rejected`. The server records the administrator and review time, and prevents a request from being resolved twice.
 
 ---
 

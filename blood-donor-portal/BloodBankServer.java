@@ -127,6 +127,7 @@ public class BloodBankServer {
         server.createContext("/api/db", new DatabaseHandler());
         server.createContext("/api/donors", new DonorsHandler());
         server.createContext("/api/donors/manage", new DonorManageHandler());
+        server.createContext("/api/donors/manage/resolve", new DonorDataRequestResolutionHandler());
         server.createContext("/api/donors/review", new DonorReviewHandler());
         server.createContext("/api/requests", new RequestsHandler());
         server.createContext("/api/requests/resolve", new RequestResolveHandler());
@@ -165,8 +166,23 @@ public class BloodBankServer {
                 if (!dbDir.exists()) dbDir.mkdirs();
 
                 File db = new File(DB_FILE);
-                if (!db.exists() || db.length() == 0) {
-                    System.out.println("[Database] Notice: db_store.json not found or empty. Please ensure seed data exists.");
+                if (!db.exists()) {
+                    Map<String, Object> initial = new LinkedHashMap<>();
+                    initial.put("users", new ArrayList<>());
+                    initial.put("bloodGroups", List.of("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"));
+                    initial.put("components", List.of("Whole Blood", "Packed Red Cells (PRBC)", "Platelets", "Fresh Frozen Plasma (FFP)"));
+                    initial.put("compatibility", new LinkedHashMap<>());
+                    initial.put("hospitals", new ArrayList<>());
+                    initial.put("emergencyRequests", new ArrayList<>());
+                    initial.put("donors", new ArrayList<>());
+                    initial.put("camps", new ArrayList<>());
+                    initial.put("campBookings", new ArrayList<>());
+                    initial.put("donorDataRequests", new ArrayList<>());
+                    writeStore(initial);
+                    System.out.println("[Database] Created an empty local store because none existed.");
+                }
+                if (db.length() == 0) {
+                    System.out.println("[Database] ERROR: db_store.json is empty. It was left untouched; restore a valid database file.");
                     return;
                 }
 
@@ -180,9 +196,8 @@ public class BloodBankServer {
                     seedUsers.add(createSeedUser("USR-STF-01", "apex.staff", "Apex@123", "hospital_staff", "Dr. A. K. Sen (City Apex Hospital)", "hosp-1", null));
                     seedUsers.add(createSeedUser("USR-DNR-01", "rahul.donor", "Rahul@123", "donor", "Rahul Sharma", null, "DNR-801"));
 
-                    Map<String, Object> updated = new LinkedHashMap<>();
+                    Map<String, Object> updated = new LinkedHashMap<>(store);
                     updated.put("users", seedUsers);
-                    updated.putAll(store);
                     writeStore(updated);
                 }
 
@@ -528,7 +543,7 @@ public class BloodBankServer {
         if (fullStore.containsKey("camps")) {
             safe.put("camps", sanitizeCampList(asList(fullStore.get("camps")), privileged));
         }
-        if (isPrivileged(user) && fullStore.containsKey("donorDataRequests")) {
+        if (isAdmin(user) && fullStore.containsKey("donorDataRequests")) {
             safe.put("donorDataRequests", fullStore.get("donorDataRequests"));
         } else {
             safe.put("donorDataRequests", new ArrayList<>());
@@ -1129,10 +1144,8 @@ public class BloodBankServer {
                         }
                         newDonor.put("weight", weight);
                         newDonor.put("lastDonated", !isBlank(lastDonated) ? lastDonated.trim() : null);
-                        newDonor.put("donationCount", asInt(req.get("donationCount"), defaultCount));
-                        newDonor.put("badge", !isBlank(asString(req.get("badge")))
-                                ? asString(req.get("badge")).trim()
-                                : (!isBlank(lastDonated) ? "Active Lifesaver" : "First-Time Champion"));
+                        newDonor.put("donationCount", defaultCount);
+                        newDonor.put("badge", defaultCount > 0 ? "Active Lifesaver" : "First-Time Champion");
                         // Self-registration always starts pending medical review
                         newDonor.put("status", "Pending Review");
                         newDonor.put("verified", false);
@@ -1279,6 +1292,73 @@ public class BloodBankServer {
                 } catch (Exception ex) {
                     ex.printStackTrace();
                     sendError(exchange, 500, "Failed to process donor request: " + ex.getMessage());
+                }
+            }
+        }
+    }
+
+    // Admin-only resolution for donor correction/removal requests.
+    static class DonorDataRequestResolutionHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            if (handlePreflight(exchange)) return;
+            if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                sendError(exchange, 405, "Method not allowed");
+                return;
+            }
+            SessionUser user = authenticateRequest(exchange);
+            if (user == null) {
+                sendError(exchange, 401, "Authentication required");
+                return;
+            }
+            if (!isAdmin(user)) {
+                sendError(exchange, 403, "Administrator access required");
+                return;
+            }
+
+            String body = readBodyLimited(exchange, MAX_RECORD_BYTES);
+            if (body == null) return;
+            Map<String, Object> req;
+            try {
+                req = asMap(JsonCodec.parse(body));
+            } catch (Exception ex) {
+                sendError(exchange, 400, "Invalid JSON payload");
+                return;
+            }
+            String requestId = req == null ? null : asString(req.get("requestId"));
+            String resolution = req == null ? null : asString(req.get("resolution"));
+            if (isBlank(requestId) || isBlank(resolution) || !Set.of("Completed", "Rejected").contains(resolution)) {
+                sendError(exchange, 400, "requestId and a Completed or Rejected resolution are required");
+                return;
+            }
+
+            synchronized (DB_LOCK) {
+                try {
+                    Map<String, Object> store = readStore();
+                    List<Object> requests = ensureList(store, "donorDataRequests");
+                    for (Object item : requests) {
+                        Map<String, Object> request = asMap(item);
+                        if (request == null || !requestId.trim().equals(asString(request.get("id")))) continue;
+                        String currentStatus = asString(request.get("status"));
+                        if (!"Pending review".equalsIgnoreCase(currentStatus)
+                                && !"Pending Review".equalsIgnoreCase(currentStatus)
+                                && !"Pending".equalsIgnoreCase(currentStatus)) {
+                            sendError(exchange, 409, "This donor request has already been reviewed");
+                            return;
+                        }
+                        request.put("status", resolution);
+                        request.put("reviewedAt", Instant.now().toString());
+                        request.put("reviewedBy", user.username);
+                        writeStore(store);
+                        Map<String, Object> response = new LinkedHashMap<>();
+                        response.put("status", "SUCCESS");
+                        response.put("request", request);
+                        sendJson(exchange, 200, response);
+                        return;
+                    }
+                    sendError(exchange, 404, "Donor request not found");
+                } catch (Exception ex) {
+                    sendError(exchange, 500, "Failed to resolve donor request");
                 }
             }
         }

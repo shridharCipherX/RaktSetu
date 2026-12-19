@@ -1,6 +1,6 @@
 # 🩸 RaktSetu — Blood Donor and Emergency Availability Portal
 
-> **A real-time, life-saving web application and database system connecting emergency patients, voluntary blood donors, and hospital blood banks.**
+> **A local web application connecting emergency patients, voluntary blood donors, and hospital blood banks.**
 
 ---
 
@@ -8,10 +8,10 @@
 
 1. **🚨 Emergency SOS Blood Request Broadcast**:
    - Urgent broadcast system for critical cases (under 1 hr, under 6 hrs, scheduled).
-   - Real-time notification ticker and open request counter.
+   - Live request ticker and open request counter, refreshed from the local server every 30 seconds.
    - One-click WhatsApp sharing, direct phone calling, and "I Can Donate" donor pledge.
 
-2. **🏥 Real-Time Hospital & Blood Bank Stock Tracker**:
+2. **🏥 Hospital & Blood Bank Stock Tracker**:
    - Live availability matrix across all 8 blood groups (`A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-`).
    - Component tracking: Whole Blood, Packed Red Blood Cells (PRBC), Platelets, Fresh Frozen Plasma (FFP).
    - Stock status indicators: Critical Shortage (≤ 2 units), Low (3–5 units), Available (> 5 units).
@@ -33,13 +33,14 @@
    - View upcoming community blood drives and reserve voluntary donation slots.
 
 7. **🛡️ Hospital & Facility Admin Panel**:
-   - Live inventory adjustment (increment/decrement blood units in real-time).
+   - Inventory adjustment (increment or decrement blood units on the local server).
    - Emergency SOS request resolution and donor export to CSV.
 
-8. **🗄️ Complete Database System (Dual-Tier)**:
-   - **SQL Relational Schema (`database/schema.sql`)**: Ready for SQLite, PostgreSQL, or MySQL with foreign keys, indexes, and triggers.
-   - **Client-Side Database Layer (`js/db.js`)**: Persistent storage, transaction management, and `.sql` dump generator.
-   - **Embedded Java 25 Database Server (`BloodBankServer.java`)**: Standalone REST API and persistent disk storage running on `http://localhost:8080`.
+8. **🗄️ Local Database and SQL Export**:
+   - **JSON store (`database/db_store.json`)**: Persistent local data managed by the Java server.
+   - **Client data layer (`js/db.js`)**: API access, browser cache, and `.sql` export.
+   - **SQLite reference schema (`database/schema.sql`)**: Documentation for a possible future SQL migration; the current server does not connect to SQL.
+   - **Embedded Java server (`BloodBankServer.java`)**: REST API and local disk storage at `http://localhost:8080`.
    - **In-App Database Console**: Live table inspector (`donors`, `emergency_requests`, `hospitals`, `camps`, `audit_logs`).
 
 ---
@@ -61,7 +62,7 @@ d:\cp projects\blood-donor-portal\
 │   └── compatibility.js       # Compatibility matrix & medical eligibility rules
 └── database/
     ├── schema.sql             # Full relational SQL DDL schema & sample inserts
-    └── db_store.json          # Persistent backend JSON database store
+    └── db_store.json          # Local persistent backend store (created on first run if missing)
 ```
 
 ---
@@ -74,10 +75,10 @@ Double-click `run-server.bat` or run the following in PowerShell / Command Promp
 cd "d:\cp projects\blood-donor-portal"
 .\run-server.bat
 ```
-This compiles `BloodBankServer.java` using the installed Java 25 JDK, hosts the REST API and persistent database on `http://localhost:8080`, and automatically opens your browser.
+This compiles `BloodBankServer.java` using Java 17 or newer, hosts the REST API and local JSON database at `http://localhost:8080`, and automatically opens your browser. If `database/db_store.json` is missing, the server creates an empty local store and never overwrites an existing database.
 
 ### Option 2: Run Directly in Any Browser (Zero Setup)
-Simply double-click `index.html` or open it with your browser (Chrome, Edge, Firefox). The client-side database engine (`BloodPortalDB`) will run automatically in the browser with full persistence, SQL export, and offline support.
+Opening `index.html` directly provides the browser's cached/demo view, but server-backed registration, login, stock updates, requests, and camp bookings require Option 1.
 
 ---
 

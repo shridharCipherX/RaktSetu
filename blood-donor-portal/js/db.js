@@ -483,6 +483,25 @@ const BloodPortalDB = {
     return this.getAll().donorDataRequests || [];
   },
 
+  async resolveDonorDataRequest(requestId, resolution) {
+    const res = await fetch(`${this.backendUrl}/donors/manage/resolve`, {
+      method: 'POST',
+      headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ requestId, resolution }),
+      signal: AbortSignal.timeout(6000)
+    });
+    const json = await this.parseJsonResponse(res, 'Could not resolve donor request');
+    const db = this.getAll();
+    if (!Array.isArray(db.donorDataRequests)) db.donorDataRequests = [];
+    const index = db.donorDataRequests.findIndex(request => request.id === requestId);
+    if (index !== -1 && json.request) db.donorDataRequests[index] = json.request;
+    try {
+      localStorage.setItem(this.dbName, JSON.stringify(db));
+    } catch (e) {}
+    this.logAudit('DONOR_DATA_REQUEST_RESOLVED', `${requestId} marked ${resolution}`);
+    return json.request;
+  },
+
   async manageDonorData({ donorId, phone, requestType, details }) {
     const db = this.getAll();
     if (!Array.isArray(db.donors)) db.donors = [];

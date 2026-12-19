@@ -9,17 +9,23 @@ RaktSetu adheres to the **Principle of Least Privilege**, **Defense-in-Depth**, 
 
 | Threat Vector | Potential Impact | Implemented Defense Mechanism |
 |:---|:---|:---|
-| **Cross-Site Scripting (XSS)** | Malicious JavaScript injected via form inputs (e.g. donor name, patient diagnosis). | All user inputs are sanitized before DOM rendering. HTML entities are encoded. Modern textContent/DOM bindings are used instead of dangerous `innerHTML` concatenation where applicable. |
-| **Path Traversal / Arbitrary File Read** | Attacker requesting `../../Windows/System32` or sensitive host files via static HTTP handler. | In `StaticFileHandler`, requested paths are canonicalized with `File.getCanonicalFile()` and validated to ensure they strictly reside inside the project root directory. |
-| **Credential Compromise & Rainbow Tables** | Stolen password hashes decrypted via precomputed lookup tables. | Passwords are never stored in plaintext. They are hashed using **SHA-256** with a cryptographically generated **32-character hexadecimal salt** per user (`salt + password`). |
-| **Unauthorized Administrative Action** | Unauthenticated visitors modifying hospital blood inventory or canceling critical SOS calls. | Role-Based Access Control (RBAC): The Hospital & Admin panel is protected by session tokens. Unauthenticated requests are rejected with `401 Unauthorized`. |
-| **Denial of Service (DoS) via Oversized Payloads** | Malicious users sending multi-gigabyte POST requests to exhaust JVM heap memory. | Request payload size limits are enforced on all API endpoints (max 2 MB for DB sync, max 64 KB for individual records). |
-| **Cross-Origin Resource Sharing (CORS) Abuse** | Unrestricted origin access allowing third-party sites to read sensitive emergency donor data. | Explicit CORS header configuration supporting configurable origins, allowed methods (`GET, POST, OPTIONS`), and proper preflight (`OPTIONS`) handling. |
-| **Race Conditions in Concurrent File Writes** | Corrupted `db_store.json` when multiple donors register simultaneously. | Thread-safe synchronized access (`synchronized(DB_LOCK)`) across all file read/write operations in the Java server. |
+| **Cross-Site Scripting (XSS)** | Untrusted values rendered as HTML. | Reviewed dynamic table and donor-request values are HTML-escaped before rendering. Continue escaping any new dynamic UI content. |
+| **Path Traversal / Arbitrary File Read** | Requests attempting to read files outside the project. | `StaticFileHandler` normalizes and checks path containment and blocks private data and source/build file extensions. |
+| **Password Guessing and Stolen Hashes** | Attackers try repeated passwords or obtain stored hashes. | Passwords use PBKDF2-HMAC-SHA256 with 600,000 iterations and per-user salts. Legacy SHA-256 hashes upgrade after successful login; repeated failed logins are temporarily throttled. |
+| **Unauthorized Administrative Action** | Visitors attempt to change donor, stock, request, or review records. | API handlers enforce bearer-session authentication and role checks. Hospital staff are limited to their assigned facility; the donor request resolution queue is admin-only. |
+| **Oversized or Deeply Nested Requests** | Large or deeply nested JSON consumes memory or stack space. | Request bodies are read with limits (64 KB for records and 5 MB for database sync); JSON nesting is capped at 64 levels. |
+| **Cross-Origin Requests** | A foreign website attempts to call the local API. | The server binds only to `127.0.0.1:8080` and permits the local portal origins. CORS origins are not configurable in the current prototype. |
+| **Concurrent File Writes** | Simultaneous updates corrupt the JSON store. | Server reads and writes are serialized with `DB_LOCK`; writes use a temporary file and replace the store atomically where the file system supports it. This is a single-process local store, not a multi-server database. |
 
 ---
 
 ## 3. Laptop & Host Safety Assurances
 - **No System-Wide Changes**: Server operates strictly within `d:\cp projects\blood-donor-portal`.
 - **Zero Elevated Privileges**: Runs under standard unprivileged user mode.
-- **No External Dependency Downloads**: No npm or maven packages are fetched over the network.
+- **Build dependencies**: The Java backend has no external JAR dependency. Frontend fonts and libraries are loaded from CDNs when the page opens, so they need internet access.
+
+## 4. Current Limits
+- The server is local-only; this guide does not certify the site for public deployment.
+- Login sessions are held in memory and are cleared when the server restarts.
+- Audit history in the browser is local to that browser; it is not a tamper-resistant server audit log.
+- Medical eligibility details are user-supplied and still require qualified professional review.

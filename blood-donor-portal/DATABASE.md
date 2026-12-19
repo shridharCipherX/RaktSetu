@@ -23,7 +23,7 @@ Stores user accounts for portal authentication, access control, and hospital sta
 |:---|:---|:---|
 | `id` | String | Unique User ID (e.g., `USR-101`, `USR-ADM-01`) |
 | `username` | String | Unique username or email address |
-| `passwordHash` | String | SHA-256 hash of (salt + password) |
+| `passwordHash` | String | PBKDF2-HMAC-SHA256 hash (600,000 iterations) with legacy SHA-256 upgraded after successful login |
 | `salt` | String | Cryptographic hex salt (32 chars) |
 | `role` | String | `admin`, `hospital_staff`, or `donor` |
 | `fullName` | String | User's full display name |
