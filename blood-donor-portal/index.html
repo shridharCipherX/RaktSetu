@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RaktSetu - Blood Donor & Emergency Availability Portal</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              500: '#f43f5e',
+              600: '#e11d48',
+              700: '#be123c',
+              800: '#9f1239',
+              900: '#881337',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Leaflet CSS & JS for OpenStreetMap Interactive Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- QRCode.js for generating instant digital donor cards -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body id="top" class="antialiased flex flex-col min-h-screen">
+
+  <div class="network-bar">
+    <div class="page-container network-bar-inner">
+      <div class="helpline-links">
+        <span class="network-label"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> RaktSetu network</span>
+        <a href="tel:108">Emergency <strong>108</strong></a>
+        <a href="tel:104">Blood on Call <strong>104</strong></a>
+      </div>
+      <div class="network-status">
+        <span id="backendStatusBadge" class="status-chip"><span class="status-dot"></span> Checking connection</span>
+        <span id="activeRequestsCounter" class="request-count"><i class="fa-solid fa-bell" aria-hidden="true"></i> <b>2</b> critical requests</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="ticker-bar">
+    <div class="page-container ticker-inner">
+      <span class="ticker-label"><span class="ticker-pulse"></span> NETWORK</span>
+      <div id="tickerItemsContainer" class="ticker-items" aria-live="polite">
+        <!-- Injected dynamically via JS -->
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="page-container">
+      <div class="header-main">
+        <a href="#top" class="brand-link" aria-label="RaktSetu home">
+          <span class="brand-mark"><i class="fa-solid fa-droplet" aria-hidden="true"></i></span>
+          <span class="brand-copy">
+            <strong>Rakt<span>Setu</span></strong>
+            <small>Blood, connected.</small>
+          </span>
+        </a>
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a href="#dashboard">Dashboard</a>
+          <a href="#emergency">Urgent needs</a>
+          <a href="#stocks">Blood stock</a>
+          <a href="#compatibility">Donors</a>
+          <a href="#mapSection">Centers</a>
+          <a href="#camps">Camps</a>
+        </nav>
+        <div class="header-actions">
+          <button onclick="PortalApp.openDonorModal()" class="button button-quiet donor-cta">
+            <i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Become a donor</span>
+          </button>
+          <button onclick="PortalApp.openSOSModal()" aria-label="Request blood" class="button button-primary">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i><span>Request blood</span>
+          </button>
+          <button onclick="PortalApp.openDBModal()" title="Database console" aria-label="Database console" class="icon-button console-cta">
+            <i class="fa-solid fa-database" aria-hidden="true"></i>
+          </button>
+          <button onclick="PortalApp.openAdminModal()" title="Hospital management" aria-label="Hospital management" class="icon-button staff-cta">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          </button>
+          <button id="authNavBtn" onclick="PortalApp.handleAuthNavClick()" title="User account" class="account-button">
+            <i id="authNavIcon" class="fa-solid fa-user-lock" aria-hidden="true"></i>
+            <span id="authNavLabel">Staff / Login</span>
+          </button>
+          <details class="mobile-nav-details">
+            <summary aria-label="Toggle navigation menu"><i class="fa-solid fa-bars" aria-hidden="true"></i><span>Menu</span></summary>
+            <nav aria-label="Mobile navigation">
+              <a href="#dashboard">Dashboard</a>
+              <a href="#emergency">Urgent needs</a>
+              <a href="#stocks">Blood stock</a>
+              <a href="#compatibility">Donors &amp; compatibility</a>
+              <a href="#mapSection">Centers</a>
+              <a href="#camps">Donation camps</a>
+              <button onclick="PortalApp.openDonorModal()">Become a donor</button>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-section">
+      <div class="page-container hero-layout">
+        <div class="hero-copy">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> A local blood support network</span>
+          <h1>Find blood.<br><span>Help someone today.</span></h1>
+          <p>Search nearby blood availability, connect with willing donors, and find the next donation camp.</p>
+          <div class="hero-actions">
+            <button onclick="PortalApp.openSOSModal()" class="button button-primary button-large">
+              <i class="fa-solid fa-droplet" aria-hidden="true"></i> Request blood
+            </button>
+            <button onclick="PortalApp.openDonorModal()" class="button button-outline button-large">
+              Register as a donor <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="hero-note"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> Donor contact is shown only with consent.</div>
+        </div>
+        <div class="finder-card">
+          <div class="finder-heading">
+            <div class="finder-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></div>
+            <div>
+              <h2>Find blood availability</h2>
+              <p>Choose a group and nearby area to explore.</p>
+            </div>
+          </div>
+          <form id="quickSearchForm" onsubmit="PortalApp.handleQuickSearch(event)" class="finder-form">
+            <div class="form-field">
+              <label for="quickBloodGroup">Blood group</label>
+              <select id="quickBloodGroup">
+                <option value="">Any blood group</option>
+                <option value="A+">A+ (A Positive)</option><option value="A-">A- (A Negative)</option>
+                <option value="B+">B+ (B Positive)</option><option value="B-">B- (B Negative)</option>
+                <option value="AB+">AB+ (AB Positive)</option><option value="AB-">AB- (AB Negative)</option>
+                <option value="O+" selected>O+ (O Positive)</option><option value="O-">O- (O Negative)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="quickComponent">Component</label>
+              <select id="quickComponent">
+                <option value="all">All components</option>
+                <option value="wholeBlood" selected>Whole blood</option><option value="prbc">Packed red cells (PRBC)</option>
+                <option value="platelets">Platelets</option><option value="plasma">Fresh frozen plasma</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="quickCity">City or region</label>
+              <select id="quickCity">
+                <option value="all">All locations</option>
+                <option value="Metro City" selected>Metro City</option><option value="Green Valley">Green Valley</option>
+              </select>
+            </div>
+            <button type="submit" class="button button-primary finder-submit">Find matches <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboard" class="network-dashboard" aria-labelledby="dashboardTitle">
+      <div class="page-container">
+        <div class="dashboard-heading">
+          <div>
+            <span class="dashboard-eyebrow"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> RAKTSETU OVERVIEW</span>
+            <h2 id="dashboardTitle">Community dashboard</h2>
+            <p>A quick picture of the blood support network and its current needs.</p>
+          </div>
+          <button type="button" onclick="PortalApp.openAdminModal()" class="button button-outline dashboard-staff-link">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Staff dashboard
+          </button>
+        </div>
+
+        <div class="dashboard-stats" aria-label="Portal statistics">
+          <article class="dashboard-stat-card dashboard-stat-stock">
+            <span class="dashboard-stat-icon"><i class="fa-solid fa-droplet" aria-hidden="true"></i></span>
+            <strong id="statUnitsAvailable">—</strong>
+            <span>Reported units in stock</span>
+          </article>
+          <article class="dashboard-stat-card">
+            <span class="dashboard-stat-icon"><i class="fa-solid fa-user-group" aria-hidden="true"></i></span>
+            <strong id="statDonorsRegistered">—</strong>
+            <span>Ready, verified donors</span>
+          </article>
+          <article class="dashboard-stat-card">
+            <span class="dashboard-stat-icon"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span>
+            <strong id="statHospitalsConnected">—</strong>
+            <span>Connected centers</span>
+          </article>
+          <article class="dashboard-stat-card dashboard-stat-urgent">
+            <span class="dashboard-stat-icon"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i></span>
+            <strong id="statActiveRequests">—</strong>
+            <span>Active SOS requests</span>
+          </article>
+        </div>
+
+        <div class="dashboard-shortcuts" aria-label="Quick actions">
+          <a class="dashboard-shortcut" href="#emergency">
+            <span class="dashboard-shortcut-icon urgent"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+            <span><strong>Urgent needs</strong><small>View active requests</small></span>
+            <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
+          </a>
+          <a class="dashboard-shortcut" href="#stocks">
+            <span class="dashboard-shortcut-icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></span>
+            <span><strong>Blood availability</strong><small>Browse center stock</small></span>
+            <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
+          </a>
+          <a class="dashboard-shortcut" href="#camps">
+            <span class="dashboard-shortcut-icon"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span>
+            <span><strong>Donation camps</strong><small>Find a local camp</small></span>
+            <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
+          </a>
+          <button type="button" class="dashboard-shortcut" onclick="PortalApp.openDonorModal()">
+            <span class="dashboard-shortcut-icon"><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i></span>
+            <span><strong>Become a donor</strong><small>Join the network</small></span>
+            <i class="fa-solid fa-arrow-right shortcut-arrow" aria-hidden="true"></i>
+          </button>
+        </div>
+        <p class="dashboard-footnote"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Stock figures come from portal records. Please confirm availability with the center before travelling.</p>
+      </div>
+    </section>
+
+  <!-- EMERGENCY SOS ACTIVE REQUESTS SECTION -->
+  <section id="emergency" class="py-16 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-4 border-b border-slate-100 gap-4">
+        <div>
+          <div class="flex items-center space-x-2 mb-2">
+            <span class="w-3 h-3 rounded-full bg-red-600 animate-ping"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Active Emergency SOS Board</span>
+          </div>
+          <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight">Immediate Blood Needs</h2>
+          <p class="text-slate-500 text-sm mt-1">Directly contact families and hospitals handling critical emergencies right now.</p>
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="flex items-center space-x-2 bg-slate-100 p-1.5 rounded-xl text-xs font-bold">
+          <button onclick="PortalApp.filterRequests('all')" class="req-tab-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition" data-filter="all">All</button>
+          <button onclick="PortalApp.filterRequests('Critical')" class="req-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-rose-600 transition" data-filter="Critical">🚨 Critical (< 1h)</button>
+          <button onclick="PortalApp.filterRequests('Urgent')" class="req-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-amber-600 transition" data-filter="Urgent">⚠️ Urgent</button>
+          <button onclick="PortalApp.filterRequests('Fulfilled')" class="req-tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-emerald-600 transition" data-filter="Fulfilled">✅ Fulfilled</button>
+        </div>
+      </div>
+
+      <!-- Requests Grid -->
+      <div id="emergencyRequestsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- REAL-TIME HOSPITAL BLOOD BANK STOCKS -->
+  <section id="stocks" class="py-16 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Live Hospital & Blood Bank Stock Matrix</span>
+          <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Real-Time Inventory Tracker</h2>
+          <p class="text-slate-500 text-sm mt-1">Monitors stock units across hospitals, Rotary banks, and Red Cross societies.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Live Facility Search -->
+          <div class="relative">
+            <input type="text" id="hospitalSearchInput" oninput="PortalApp.renderHospitalStock()" placeholder="Search facility name..." class="bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs font-medium text-slate-700 w-44 sm:w-56 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-2.5 text-xs"></i>
+          </div>
+
+          <!-- City Filter -->
+          <div class="relative">
+            <select id="hospitalCityFilter" onchange="PortalApp.filterHospitals()" class="bg-white border border-slate-300 rounded-xl px-4 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 appearance-none pr-8">
+              <option value="all">All Cities</option>
+              <option value="Metro City">Metro City</option>
+              <option value="Green Valley">Green Valley</option>
+            </select>
+            <i class="fa-solid fa-chevron-down absolute right-3 top-3 text-[10px] text-slate-400 pointer-events-none"></i>
+          </div>
+
+          <!-- Component Filter -->
+          <div class="relative">
+            <select id="hospitalComponentFilter" onchange="PortalApp.renderHospitalStock()" class="bg-white border border-slate-300 rounded-xl px-4 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 appearance-none pr-8">
+              <option value="wholeBlood">Whole Blood</option>
+              <option value="prbc">Packed Red Cells (PRBC)</option>
+              <option value="platelets">Platelets</option>
+              <option value="plasma">Plasma (FFP)</option>
+            </select>
+            <i class="fa-solid fa-chevron-down absolute right-3 top-3 text-[10px] text-slate-400 pointer-events-none"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stock Status Legend -->
+      <div class="flex flex-wrap items-center gap-6 mb-6 text-xs text-slate-600 bg-white p-3.5 rounded-2xl border border-slate-200">
+        <span class="font-bold text-slate-800">Status Guide:</span>
+        <span class="inline-flex items-center"><span class="w-3 h-3 rounded-full bg-emerald-500 mr-1.5"></span> Available (&gt; 5 units)</span>
+        <span class="inline-flex items-center"><span class="w-3 h-3 rounded-full bg-amber-400 mr-1.5"></span> Low (3 - 5 units)</span>
+        <span class="inline-flex items-center"><span class="w-3 h-3 rounded-full bg-rose-500 mr-1.5 animate-pulse"></span> Critical Shortage (&le; 2 units)</span>
+      </div>
+
+      <!-- Hospital Stock Cards -->
+      <div id="hospitalCardsContainer" class="space-y-6">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE BLOOD COMPATIBILITY & DONOR REGISTRY -->
+  <section id="compatibility" class="py-16 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Smart Compatibility & Donor Network</span>
+        <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Who Can Give, Who Can Receive?</h2>
+        <p class="text-slate-500 text-sm mt-2">
+          Select any blood group to instantly inspect biological red cell compatibility and find verified registered donors ready to step in.
+        </p>
+      </div>
+
+      <!-- Compatibility Explorer Widget -->
+      <div class="compatibility-panel">
+        <div class="text-center mb-8">
+          <label class="text-xs uppercase font-extrabold tracking-widest text-rose-300 block mb-3">Select Blood Group to Check</label>
+          <div class="flex flex-wrap justify-center gap-2.5" id="compatibilitySelector">
+            <!-- Blood group buttons generated by JS -->
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-slate-700">
+          <!-- Can Receive From -->
+          <div class="bg-slate-800/80 rounded-2xl p-6 border border-slate-700/80">
+            <div class="flex items-center space-x-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+                <i class="fa-solid fa-hand-holding-heart"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-lg">Can Receive Blood From</h3>
+                <p class="text-xs text-slate-400">Compatible donor blood groups for this patient</p>
+              </div>
+            </div>
+            <div id="canReceiveBadges" class="flex flex-wrap gap-2 pt-2">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Can Donate To -->
+          <div class="bg-slate-800/80 rounded-2xl p-6 border border-slate-700/80">
+            <div class="flex items-center space-x-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center font-bold">
+                <i class="fa-solid fa-droplet"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-lg">Can Safely Donate To</h3>
+                <p class="text-xs text-slate-400">Patients with these blood groups can receive your blood</p>
+              </div>
+            </div>
+            <div id="canDonateBadges" class="flex flex-wrap gap-2 pt-2">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 text-center text-xs text-slate-400">
+          <span class="inline-block bg-slate-800 px-4 py-2 rounded-xl border border-slate-700">
+            <i class="fa-solid fa-circle-info text-blue-400 mr-1.5"></i> <b>Universal Donor:</b> O- (Negative) &bull; <b>Universal Recipient:</b> AB+ (Positive)
+          </span>
+        </div>
+      </div>
+
+      <!-- DONOR DISCOVERY DIRECTORY -->
+      <div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-slate-200 gap-4">
+          <div>
+            <h3 class="text-2xl font-extrabold text-slate-900">Voluntary Donor Registry</h3>
+            <p class="text-sm text-slate-500">Search consenting donors. Medical eligibility and availability must be confirmed by a professional.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Search Donor Name or City -->
+            <div class="relative">
+              <input type="text" id="donorSearchInput" oninput="PortalApp.renderDonors()" placeholder="Search donor name or city..." class="bg-white border border-slate-300 rounded-xl pl-8 pr-3 py-2 text-xs font-medium text-slate-700 w-44 sm:w-56 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-2.5 text-xs"></i>
+            </div>
+            <select id="donorGroupFilter" onchange="PortalApp.renderDonors()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-700">
+              <option value="all">All Groups</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+            <button onclick="PortalApp.openDonorModal()" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-md transition">
+              <i class="fa-solid fa-user-plus mr-1.5"></i> Join as Donor
+            </button>
+            <button onclick="PortalApp.openDonorManageModal()" class="bg-white border border-slate-300 text-slate-700 font-bold px-3 py-2 rounded-xl text-xs">Update / Remove My Details</button>
+          </div>
+        </div>
+
+        <!-- Donors Grid -->
+        <div id="donorsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- INTERACTIVE LEAFLET MAP SECTION -->
+  <section id="mapSection" class="py-16 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Geo-Location Locator</span>
+          <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Live Hospital & Blood Bank Map</h2>
+          <p class="text-slate-500 text-sm mt-1">Locate nearby blood banks, trauma facilities, and mobile blood donation camps.</p>
+        </div>
+        <div class="text-xs text-slate-500 bg-white px-3.5 py-2 rounded-xl border border-slate-200 flex items-center space-x-4">
+          <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-red-600 mr-1.5"></span> Blood Bank</span>
+          <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-blue-600 mr-1.5"></span> Hospital</span>
+          <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-amber-500 mr-1.5"></span> Mobile Camp</span>
+        </div>
+      </div>
+
+      <!-- Map Container -->
+      <div class="bg-white p-3 rounded-3xl shadow-xl border border-slate-200">
+        <div id="portalMap" class="w-full h-[450px] rounded-2xl z-10"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DONATION DRIVES & MOBILE CAMPS -->
+  <section id="camps" class="py-16 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-4 border-b border-slate-100 gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Community Drives</span>
+          <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Upcoming Blood Donation Camps</h2>
+          <p class="text-slate-500 text-sm mt-1">Schedule a convenient time slot and donate alongside community heroes.</p>
+        </div>
+      </div>
+
+      <div id="campsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </div>
+  </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-900 text-slate-400 py-12 border-t border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-slate-800">
+        
+        <!-- Brand Info -->
+        <div class="md:col-span-2">
+          <div class="flex items-center space-x-3 mb-4">
+            <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white">
+              <i class="fa-solid fa-droplet text-xl"></i>
+            </div>
+            <span class="text-2xl font-black tracking-tight text-white">Rakt<span class="text-brand-500">Setu</span></span>
+          </div>
+          <p class="text-sm text-slate-400 leading-relaxed max-w-md">
+            Dedicated emergency blood matching and real-time hospital stock tracker. Connecting life-saving donors, patients, and blood banks seamlessly without delays.
+          </p>
+          <div class="mt-4 flex items-center space-x-3 text-xs text-rose-300">
+            <i class="fa-solid fa-shield-heart text-base text-rose-500"></i>
+            <span>Voluntary, Not-For-Profit Community Healthcare Initiative</span>
+          </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-white mb-4">Quick Navigation</h3>
+          <ul class="space-y-2 text-sm">
+            <li><a href="#emergency" class="hover:text-rose-400 transition">Critical Requests</a></li>
+            <li><a href="#stocks" class="hover:text-rose-400 transition">Hospital Stocks</a></li>
+            <li><a href="#compatibility" class="hover:text-rose-400 transition">Blood Compatibility</a></li>
+            <li><a href="#mapSection" class="hover:text-rose-400 transition">Nearby Centers</a></li>
+            <li><a href="#camps" class="hover:text-rose-400 transition">Mobile Camps</a></li>
+          </ul>
+        </div>
+
+        <!-- Emergency Numbers -->
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-white mb-4">Emergency Lines</h3>
+          <ul class="space-y-2 text-sm">
+            <li class="flex items-center space-x-2 text-white">
+              <i class="fa-solid fa-phone text-rose-500"></i>
+              <span>National Ambulance: <b>108</b></span>
+            </li>
+            <li class="flex items-center space-x-2 text-white">
+              <i class="fa-solid fa-phone-volume text-rose-500"></i>
+              <span>Blood on Call: <b>104</b></span>
+            </li>
+            <li class="flex items-center space-x-2 text-white">
+              <i class="fa-solid fa-headset text-rose-500"></i>
+              <span>Red Cross Helpline: <b>1800-11-2233</b></span>
+            </li>
+          </ul>
+          <div class="mt-4">
+            <button onclick="PortalApp.resetDemoData()" class="text-xs text-slate-500 hover:text-slate-300 underline">
+              <i class="fa-solid fa-arrow-rotate-right mr-1"></i> Reset Demo Data
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500">
+        <p>&copy; 2026 RaktSetu Portal. Built for life-saving community response.</p>
+        <p class="mt-2 sm:mt-0">Give Blood, Save A Life. 🩸</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: EMERGENCY SOS BLOOD REQUEST (POST URGENT REQUEST) -->
+  <!-- ======================================================== -->
+  <div id="sosModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-rose-200 my-8">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center">
+            <i class="fa-solid fa-bullhorn text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900">Post Urgent Blood Request</h3>
+            <p class="text-xs text-slate-500">Broadcasts immediately to registered donors & hospitals</p>
+          </div>
+        </div>
+        <button onclick="PortalApp.closeModal('sosModal')" class="text-slate-400 hover:text-slate-600 p-2">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="sosRequestForm" onsubmit="PortalApp.handleSOSSubmit(event)" class="space-y-4">
+        <!-- Patient Name & Age -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Patient Full Name *</label>
+            <input type="text" id="sosPatientName" required placeholder="e.g. Anjali Sharma" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Age *</label>
+            <input type="number" id="sosPatientAge" required min="1" max="110" placeholder="e.g. 28" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Blood Group & Component -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Blood Group Needed *</label>
+            <select id="sosBloodGroup" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Component Needed *</label>
+            <select id="sosComponent" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="Whole Blood">Whole Blood</option>
+              <option value="Packed Red Cells (PRBC)" selected>Packed Red Cells (PRBC)</option>
+              <option value="Platelets (Single Donor/Random)">Platelets</option>
+              <option value="Fresh Frozen Plasma (FFP)">Fresh Frozen Plasma (FFP)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Units & Urgency Level -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Units Needed *</label>
+            <input type="number" id="sosUnits" required min="1" max="15" value="2" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Urgency Level *</label>
+            <select id="sosUrgency" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-rose-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="Critical">🚨 Critical (Needed within 1 hr)</option>
+              <option value="Urgent">⚠️ Urgent (Needed within 6 hrs)</option>
+              <option value="Normal">ℹ️ Normal (Scheduled procedure)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hospital & City -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Hospital / Clinic Name *</label>
+            <input type="text" id="sosHospital" required placeholder="e.g. City Trauma Center" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">City *</label>
+            <input type="text" id="sosCity" required value="Metro City" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Attendant / Doctor Contact -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Contact Person Name *</label>
+            <input type="text" id="sosContactPerson" required placeholder="e.g. Dr. Rajesh / Patient Attendant" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Contact Phone Number *</label>
+            <input type="tel" id="sosPhone" required placeholder="+91 98765 43210" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Case notes -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Case Details / Diagnosis (Optional)</label>
+          <textarea id="sosDetails" rows="2" placeholder="Briefly state reason (e.g., severe dengue, bypass surgery, accident)..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+        </div>
+
+        <label class="flex items-start gap-2 text-xs text-slate-600">
+          <input type="checkbox" id="sosPublicConsent" required class="mt-0.5 rounded text-brand-600 focus:ring-brand-500">
+          <span>
+            I have permission to share the patient and contact details on this public request for blood coordination.
+            <span class="block text-[11px] text-slate-500 mt-1">People may see the contact number and use their own phone app to call. The portal does not place calls automatically.</span>
+          </span>
+        </label>
+
+        <div class="pt-2">
+          <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow-xl shadow-rose-600/30 transition flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-tower-broadcast"></i>
+            <span>Broadcast Emergency Request Now</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: DONOR REGISTRATION & ELIGIBILITY SCREENER -->
+  <!-- ======================================================== -->
+  <div id="donorModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 text-brand-600 flex items-center justify-center">
+            <i class="fa-solid fa-id-card text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900">Voluntary Donor Registration</h3>
+            <p class="text-xs text-slate-500">Complete the 60-second eligibility check & get your Digital Donor Card</p>
+          </div>
+        </div>
+        <button onclick="PortalApp.closeModal('donorModal')" class="text-slate-400 hover:text-slate-600 p-2">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="donorRegisterForm" onsubmit="PortalApp.handleDonorSubmit(event)" class="space-y-4">
+        
+        <!-- Eligibility Pre-check Callout -->
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900">
+          <span class="font-bold flex items-center mb-1 text-amber-800">
+            <i class="fa-solid fa-shield-virus mr-1.5 text-sm"></i> Medical Eligibility Guidelines:
+          </span>
+          Must be between 18–65 years, weight &ge; 50 kg, last donation &gt; 90 days ago, no recent tattoos/piercings within 6 months.
+          <p class="mt-2 font-semibold">This self-check is not medical approval. A qualified medical professional must confirm eligibility before donation.</p>
+        </div>
+
+        <!-- Personal Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Full Legal Name *</label>
+            <input type="text" id="regFullName" required placeholder="e.g. Vikram Malhotra" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Blood Group *</label>
+            <select id="regBloodGroup" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Contact & Location -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number (WhatsApp) *</label>
+            <input type="tel" id="regPhone" required placeholder="+91 98765 00000" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">City / Town *</label>
+            <input type="text" id="regCity" required value="Metro City" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Health Metrics -->
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Age (Years) *</label>
+            <input type="number" id="regAge" required min="18" max="65" value="25" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Weight (Kg) *</label>
+            <input type="number" id="regWeight" required min="45" max="150" value="65" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Last Donated Date</label>
+            <input type="date" id="regLastDonated" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2.5 text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Screener Checkboxes -->
+        <div class="space-y-2 pt-2 text-xs">
+          <label class="flex items-center space-x-2 text-slate-700 cursor-pointer">
+            <input type="checkbox" id="regHealthy" required class="rounded text-brand-600 focus:ring-brand-500">
+            <span>I currently feel healthy, well, and free of any viral illness/fever.</span>
+          </label>
+          <label class="flex items-center space-x-2 text-slate-700 cursor-pointer">
+            <input type="checkbox" id="regNoTattoo" required class="rounded text-brand-600 focus:ring-brand-500">
+            <span>I have NOT had any tattoo, body piercing, or major surgery in the last 6 months.</span>
+          </label>
+          <label class="flex items-center space-x-2 text-slate-700 cursor-pointer">
+            <input type="checkbox" id="regEmergencyCall" class="rounded text-brand-600 focus:ring-brand-500">
+            <span>I am willing to be contacted in genuine life-or-death emergency requests.</span>
+          </label>
+          <label class="flex items-start space-x-2 text-slate-700 cursor-pointer">
+            <input type="checkbox" id="regPrivacyConsent" required class="mt-0.5 rounded text-brand-600 focus:ring-brand-500">
+            <span>I consent to my name, blood group, city, and contact method being shown to help coordinate blood requests. I can request correction or removal later.</span>
+          </label>
+          <p class="text-[11px] leading-relaxed text-slate-500">Registration does not confirm that you are medically eligible or available to donate. Your contact information is used only for donor coordination.</p>
+        </div>
+
+        <div class="pt-3">
+          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-6 rounded-2xl shadow-xl transition flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-address-card text-rose-400"></i>
+            <span>Register & Generate Digital Donor Pass</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DONOR RECORD UPDATE / REMOVAL REQUEST -->
+  <div id="donorManageModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+        <div>
+          <h3 class="text-xl font-extrabold text-slate-900">Manage donor information</h3>
+          <p class="text-xs text-slate-500">Availability and listing consent update after the donor record is matched. Corrections and removal requests are reviewed.</p>
+        </div>
+        <button onclick="PortalApp.closeModal('donorManageModal')" class="text-slate-400 p-2"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="PortalApp.handleDonorDataRequest(event)" class="space-y-4">
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">Donor ID *</label><input id="manageDonorId" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="DNR-123"></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">Registered phone *</label><input id="manageDonorPhone" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" inputmode="tel"></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">Request *</label><select id="manageRequestType" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"><option value="availability">Update availability</option><option value="correction">Correct my information</option><option value="removal">Request removal of my information</option><option value="listing_consent">Give consent to show my donor listing</option></select></div>
+        <div id="manageRequestDetailsWrap"><label class="block text-xs font-bold text-slate-700 mb-1">Details</label><textarea id="manageRequestDetails" rows="3" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" placeholder="For availability, enter Available or Unavailable. For corrections, describe the changes."></textarea></div>
+        <label class="flex items-start gap-2 text-xs text-slate-600"><input id="manageRequestConsent" type="checkbox" required class="mt-0.5"><span>I confirm I am the donor named above and agree to be contacted to verify this request.</span></label>
+        <button type="submit" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl">Submit request for review</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CAMP BOOKING MODAL -->
+  <div id="campBookModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm hidden overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="campBookTitle">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+        <div>
+          <h3 id="campBookTitle" class="text-xl font-extrabold text-slate-900">Reserve a donation slot</h3>
+          <p id="campBookDescription" class="text-xs text-slate-500 mt-1">Enter your name and phone number to reserve one place.</p>
+        </div>
+        <button type="button" onclick="PortalApp.closeModal('campBookModal')" class="text-slate-400 hover:text-slate-600 p-2" aria-label="Close booking form"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="campBookForm" onsubmit="PortalApp.handleCampBookSubmit(event)" class="space-y-4">
+        <div>
+          <label for="campBookName" class="block text-xs font-bold text-slate-700 mb-1">Your name</label>
+          <input id="campBookName" name="donorName" required maxlength="100" autocomplete="name" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-brand-500" placeholder="Full name">
+        </div>
+        <div>
+          <label for="campBookPhone" class="block text-xs font-bold text-slate-700 mb-1">Phone number</label>
+          <input id="campBookPhone" name="donorPhone" type="tel" required minlength="10" maxlength="20" inputmode="tel" autocomplete="tel" class="w-full border border-slate-300 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-brand-500" placeholder="10-digit phone number">
+        </div>
+        <p class="text-[11px] text-slate-500">Your phone is used to prevent duplicate reservations for this camp.</p>
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="PortalApp.closeModal('campBookModal')" class="flex-1 border border-slate-300 text-slate-700 font-bold py-3 rounded-xl">Cancel</button>
+          <button id="campBookSubmit" type="submit" class="flex-1 bg-slate-900 text-white font-bold py-3 rounded-xl">Reserve slot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: DIGITAL DONOR CARD & PASS (QR CODE VIEW) -->
+  <!-- ======================================================== -->
+  <div id="cardModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8 text-center">
+      
+      <div class="flex justify-between items-center mb-4">
+        <span id="donorReviewLabel" class="text-xs font-bold uppercase tracking-wider text-amber-700 flex items-center">
+          <i class="fa-solid fa-clock mr-1.5"></i> Awaiting medical review
+        </span>
+        <button onclick="PortalApp.closeModal('cardModal')" class="text-slate-400 hover:text-slate-600 p-2">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Printable Digital Card -->
+      <div id="printableDonorCard" class="bg-gradient-to-tr from-slate-950 via-slate-900 to-rose-950 text-white rounded-3xl p-6 text-left relative overflow-hidden shadow-2xl border border-rose-900/50 mb-6">
+        <!-- Watermark Droplet -->
+        <i class="fa-solid fa-droplet absolute -right-6 -bottom-6 text-9xl text-rose-600/10 pointer-events-none"></i>
+
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div class="flex items-center space-x-2">
+            <div class="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center text-white text-sm">
+              <i class="fa-solid fa-droplet"></i>
+            </div>
+            <div>
+              <div class="font-extrabold text-white text-sm tracking-tight">RaktSetu</div>
+              <div class="text-[9px] text-rose-300 uppercase tracking-widest font-bold">Lifesaver Donor Pass</div>
+            </div>
+          </div>
+          <span id="cardBadgeLabel" class="bg-rose-500/30 border border-rose-400/40 text-rose-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+            Silver Lifesaver
+          </span>
+        </div>
+
+        <div class="my-5 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-slate-400">Donor Name</div>
+            <div id="cardDonorName" class="text-xl font-black text-white tracking-tight">Rahul Sharma</div>
+            <div class="text-xs text-slate-400 mt-2">Donor ID: <span id="cardDonorId" class="text-white font-mono font-bold">DNR-801</span></div>
+            <div class="text-xs text-slate-400">Location: <span id="cardDonorCity" class="text-slate-300">Metro City</span></div>
+          </div>
+
+          <!-- Big Blood Group Badge -->
+          <div class="text-center bg-rose-600/30 border-2 border-rose-500 rounded-2xl px-4 py-3 min-w-[70px]">
+            <div class="text-xs text-rose-200 uppercase font-bold">Group</div>
+            <div id="cardBloodGroup" class="text-3xl font-black text-white">O-</div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] text-slate-400">Status</div>
+            <div id="cardDonorStatus" class="text-xs font-bold text-amber-300 flex items-center">
+              <span class="w-2 h-2 rounded-full bg-amber-400 mr-1.5"></span> Pending Medical Review
+            </div>
+          </div>
+          <div id="qrcode" class="p-1.5 bg-white rounded-lg shadow"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <button onclick="window.print()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl text-xs transition flex items-center justify-center space-x-2">
+          <i class="fa-solid fa-print"></i>
+          <span>Print / Save PDF</span>
+        </button>
+        <button onclick="PortalApp.closeModal('cardModal')" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: HOSPITAL & ADMIN MANAGEMENT PORTAL -->
+  <!-- ======================================================== -->
+  <div id="adminModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8 max-h-[90vh] overflow-y-auto">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+            <i class="fa-solid fa-hospital-user text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900">Hospital & Blood Bank Stock Management</h3>
+            <p class="text-xs text-slate-500">Live Inventory Adjustment & SOS Request Resolution</p>
+          </div>
+        </div>
+        <button onclick="PortalApp.closeModal('adminModal')" class="text-slate-400 hover:text-slate-600 p-2">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Select Hospital to Manage -->
+      <div class="mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Select Facility</label>
+            <select id="adminHospitalSelect" onchange="PortalApp.renderAdminStockEditor()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Component</label>
+            <select id="adminComponentSelect" onchange="PortalApp.renderAdminStockEditor()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500">
+              <option value="wholeBlood" selected>Whole Blood</option>
+              <option value="prbc">Packed Red Cells (PRBC)</option>
+              <option value="platelets">Platelets</option>
+              <option value="plasma">Plasma (FFP)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="PortalApp.exportDonorsCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center space-x-1 shadow-sm transition">
+            <i class="fa-solid fa-file-csv mr-1"></i> Export Donors (.csv)
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Stock Updater Grid -->
+      <div class="mb-6">
+        <h4 class="text-sm font-bold text-slate-900 mb-3 flex items-center">
+          <i class="fa-solid fa-boxes-stacked mr-2 text-brand-600"></i> Adjust Inventory Units in Real-Time:
+        </h4>
+        <div id="adminStockEditorGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="mb-6">
+        <h4 class="text-sm font-bold text-slate-900 mb-1">Donor eligibility review</h4>
+        <p class="text-[11px] text-slate-500 mb-3">Only a qualified medical professional should record a review. A registration self-check is not medical clearance.</p>
+        <div id="adminDonorReviewTable" class="overflow-x-auto"></div>
+      </div>
+
+      <!-- Emergency Requests Resolution Table -->
+      <div>
+        <h4 class="text-sm font-bold text-slate-900 mb-3 flex items-center">
+          <i class="fa-solid fa-clipboard-check mr-2 text-rose-600"></i> Active Requests Assigned to this Facility:
+        </h4>
+        <div id="adminRequestsTable" class="overflow-x-auto">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: SQL DATABASE CONSOLE & DATA INSPECTOR -->
+  <!-- ======================================================== -->
+  <div id="databaseModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8 max-h-[90vh] overflow-y-auto flex flex-col">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
+            <i class="fa-solid fa-database text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900">Database Management Console</h3>
+            <p class="text-xs text-slate-500">Live Relational Storage, SQL Dump & Table Inspector</p>
+          </div>
+        </div>
+        <button onclick="PortalApp.closeModal('databaseModal')" class="text-slate-400 hover:text-slate-600 p-2">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- DB Controls -->
+      <div class="mb-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center space-x-3">
+          <label class="text-xs font-bold uppercase text-slate-600">Table:</label>
+          <select id="dbTableSelect" onchange="PortalApp.renderDBConsole()" class="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-brand-500">
+            <option value="donors">donors (Voluntary Donors)</option>
+            <option value="donor_data_requests">donor_data_requests (Availability / Correction / Removal)</option>
+            <option value="emergency_requests">emergency_requests (SOS Demands)</option>
+            <option value="hospitals">hospitals (Centers & Blood Stock)</option>
+            <option value="camps">camps (Donation Drives)</option>
+            <option value="audit_logs">audit_logs (Transaction History)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <button onclick="PortalApp.downloadSQLDump()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center space-x-1.5 shadow-sm transition">
+            <i class="fa-solid fa-file-arrow-down"></i>
+            <span>Export .SQL Dump</span>
+          </button>
+          <a href="database/schema.sql" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center space-x-1.5 transition">
+            <i class="fa-solid fa-code"></i>
+            <span>View schema.sql</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- JSON / SQL Records Viewer -->
+      <div class="flex-1 min-h-[300px] mb-4 bg-slate-900 text-emerald-400 p-4 rounded-2xl font-mono text-xs overflow-auto border border-slate-800 shadow-inner">
+        <pre id="dbRecordsViewer" class="whitespace-pre-wrap">// Select a table to view live records...</pre>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-500">
+        <div>
+          <span>Database Engine: <b>IndexedDB / LocalStorage Relational Engine + Java 25 REST Backend</b></span>
+        </div>
+        <button onclick="PortalApp.resetDemoData()" class="text-rose-600 hover:text-rose-800 font-bold underline">
+          Reset Database to Initial State
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: AUTHENTICATION & LOGIN/REGISTER -->
+  <!-- ======================================================== -->
+  <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-rose-500 text-white flex items-center justify-center shadow-md">
+            <i class="fa-solid fa-shield-cat text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900" id="authModalTitle">Portal Access & Login</h3>
+            <p class="text-xs text-slate-500">Browsing, donor registration, and SOS requests are public. Sign in as a donor to pledge, or as hospital staff/admin to manage records.</p>
+          </div>
+        </div>
+        <button onclick="PortalApp.closeModal('authModal')" class="text-slate-400 hover:text-slate-600 p-2">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Auth Tabs: Sign In / Create Account -->
+      <div class="flex rounded-xl bg-slate-100 p-1 mb-6 text-xs font-bold">
+        <button id="authTabLogin" onclick="PortalApp.switchAuthTab('login')" class="flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">Sign In</button>
+        <button id="authTabRegister" onclick="PortalApp.switchAuthTab('register')" class="flex-1 py-2 rounded-lg text-slate-500 hover:text-slate-900 transition">Create Account</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" onsubmit="PortalApp.handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Username or Email</label>
+          <div class="relative">
+            <input type="text" id="loginUsername" required placeholder="Enter username" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none pl-10">
+            <i class="fa-solid fa-user absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Password</label>
+          <div class="relative">
+            <input type="password" id="loginPassword" required placeholder="Enter password" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none pl-10">
+            <i class="fa-solid fa-lock absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-rose-600/30 transition flex items-center justify-center space-x-2 text-sm mt-2">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>
+          <span>Sign In to Portal</span>
+        </button>
+      </form>
+
+      <!-- REGISTER FORM (Hidden by default) -->
+      <form id="registerForm" onsubmit="PortalApp.handleRegisterSubmit(event)" class="space-y-3.5 hidden">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Full Name</label>
+          <input type="text" id="regUserFullName" required maxlength="120" placeholder="Enter your full name" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Choose Username</label>
+          <input type="text" id="regUserUsername" required placeholder="e.g. dr.ramesh" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Account Role</label>
+          <select id="regUserRole" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <option value="donor" selected>🩸 Voluntary Donor</option>
+          </select>
+          <p class="text-[11px] text-slate-500 mt-1">Public sign-up creates donor accounts only. Hospital staff and administrator accounts are assigned separately.</p>
+        </div>
+
+        <details class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <summary class="cursor-pointer text-xs font-bold text-slate-700">Link an existing donor record (optional)</summary>
+          <p class="text-[11px] text-slate-500 mt-2">Enter both your donor ID and registered phone. A donor account can also be used to pledge without linking a donor card.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div>
+              <label for="regUserDonorId" class="block text-[11px] font-bold text-slate-600 mb-1">Donor ID</label>
+              <input id="regUserDonorId" maxlength="32" placeholder="DNR-123" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+            <div>
+              <label for="regUserDonorPhone" class="block text-[11px] font-bold text-slate-600 mb-1">Registered phone</label>
+              <input id="regUserDonorPhone" type="tel" maxlength="32" inputmode="tel" placeholder="Phone on donor record" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs">
+            </div>
+          </div>
+        </details>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Create Secure Password</label>
+          <input type="password" id="regUserPassword" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="8 to 128 characters" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+        </div>
+
+        <button type="submit" id="regSubmitBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl shadow-lg transition flex items-center justify-center space-x-2 text-sm mt-3">
+          <i class="fa-solid fa-user-check"></i>
+          <span>Create Account</span>
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: USER ACCOUNT & PROFILE DASHBOARD -->
+  <!-- ======================================================== -->
+  <div id="profileModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+        <div class="flex items-center space-x-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-xl shadow-md">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900" id="profileFullName">User Profile</h3>
+            <span id="profileRoleBadge" class="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">
+              Role
+            </span>
+          </div>
+        </div>
+        <button onclick="PortalApp.closeModal('profileModal')" class="text-slate-400 hover:text-slate-600 p-2">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 mb-6">
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs space-y-2">
+          <div class="flex justify-between"><span class="text-slate-500">Username:</span> <b id="profileUsername" class="font-mono text-slate-800">-</b></div>
+          <div class="flex justify-between"><span class="text-slate-500">Account ID:</span> <b id="profileUserId" class="font-mono text-slate-800">-</b></div>
+          <div id="profileAffiliationRow" class="flex justify-between"><span class="text-slate-500">Facility / Donor Pass:</span> <b id="profileAffiliation" class="text-brand-600 font-bold">-</b></div>
+        </div>
+
+        <!-- Role Actions -->
+        <div id="profileRoleActions" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3 pt-3 border-t border-slate-100">
+        <button onclick="PortalApp.handleLogout()" class="flex-1 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center space-x-2 border border-slate-200">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          <span>Log Out</span>
+        </button>
+        <button onclick="PortalApp.closeModal('profileModal')" class="px-5 py-2.5 bg-slate-800 text-white font-bold rounded-xl text-xs hover:bg-slate-700 transition">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- App Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/compatibility.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
